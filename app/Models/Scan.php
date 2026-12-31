@@ -5,6 +5,7 @@ namespace App\Models;
 use App\Enums\Platform;
 use App\Enums\ReturnCondition;
 use App\Enums\ScanType;
+use App\Models\Concerns\BelongsToUser;
 use Carbon\CarbonInterface;
 use Database\Factories\ScanFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
@@ -15,16 +16,25 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 /**
- * A dispatch or a return of one parcel, identified by its QR id.
- * A return row copies the product and platform of its dispatch row.
+ * A dispatch of `quantity` parcels (no QR id), or the return of one parcel
+ * identified by its QR id.
  */
-#[Fillable(['qr_id', 'type', 'return_condition', 'product_id', 'platform', 'note', 'scanned_at'])]
+#[Fillable(['qr_id', 'type', 'return_condition', 'product_id', 'platform', 'quantity', 'note', 'scanned_at'])]
 class Scan extends Model
 {
+    use BelongsToUser;
+
     /** @use HasFactory<ScanFactory> */
     use HasFactory;
 
     public $timestamps = false;
+
+    /**
+     * @var array<string, int>
+     */
+    protected $attributes = [
+        'quantity' => 1,
+    ];
 
     /**
      * Get the attributes that should be cast.
@@ -37,6 +47,7 @@ class Scan extends Model
             'type' => ScanType::class,
             'return_condition' => ReturnCondition::class,
             'platform' => Platform::class,
+            'quantity' => 'integer',
             'scanned_at' => 'datetime',
         ];
     }

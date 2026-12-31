@@ -46,3 +46,23 @@ window.addEventListener('pageshow', (event) => {
         });
     });
 });
+
+/**
+ * Quick-pick buttons: `data-fill` names the input, `data-value` is what goes in it.
+ */
+const markPicked = (input) => {
+    document.querySelectorAll(`[data-fill="${input.id}"]`).forEach((button) => {
+        button.setAttribute('aria-pressed', String(button.dataset.value === input.value));
+    });
+};
+
+document.querySelectorAll('[data-fill]').forEach((button) => {
+    const input = document.getElementById(button.dataset.fill);
+
+    button.addEventListener('click', () => {
+        input.value = button.dataset.value;
+        markPicked(input);
+    });
+
+    input.addEventListener('input', () => markPicked(input));
+});

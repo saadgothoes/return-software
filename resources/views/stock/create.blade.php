@@ -1,5 +1,5 @@
 <x-layouts.app title="Add Stock">
-    <x-page-header title="Add Stock" subtitle="Choose a product and enter how many units arrived." />
+    <x-page-header title="Add Stock" icon="stock" subtitle="Choose a product and enter how many units arrived." />
 
     @if ($products->isEmpty())
         <x-alert type="info">
@@ -29,22 +29,23 @@
                     <x-input name="note" :value="old('note')" maxlength="255" placeholder="e.g. new batch from supplier" />
                 </x-field>
 
-                <x-button class="w-full">Add to stock</x-button>
+                <x-button class="w-full py-4"><x-icon name="plus" class="size-5" /> Add to stock</x-button>
             </form>
         </x-card>
 
-        <x-card title="Recent stock additions" :padded="false">
+        <x-card title="Recent stock additions" icon="history" tone="green" :padded="false">
             @if ($recent->isEmpty())
-                <p class="px-4 py-8 text-center text-sm text-slate-500">Nothing added yet.</p>
+                <p class="px-5 py-8 text-center text-sm text-slate-500">Nothing added yet.</p>
             @else
                 <ul class="divide-y divide-slate-100">
                     @foreach ($recent as $addition)
-                        <li class="flex items-center justify-between gap-3 px-4 py-3">
-                            <div class="min-w-0">
-                                <p class="truncate font-medium">{{ $addition->product->name }}</p>
+                        <li class="flex items-center gap-3 px-5 py-3.5">
+                            <span class="flex size-10 shrink-0 items-center justify-center rounded-xl bg-linear-to-br from-amber-400 to-orange-500 text-white"><x-icon name="stock" class="size-5" /></span>
+                            <div class="min-w-0 grow">
+                                <p class="truncate font-semibold">{{ $addition->product->name }}</p>
                                 <p class="text-xs text-slate-500">{{ $addition->created_at->format('d M Y, h:i A') }}@if ($addition->note) · {{ $addition->note }}@endif</p>
                             </div>
-                            <p class="font-semibold tabular-nums text-emerald-700">+{{ number_format($addition->quantity) }}</p>
+                            <span class="rounded-xl bg-emerald-100 px-3 py-1 text-sm font-extrabold tabular-nums text-emerald-700">+{{ number_format($addition->quantity) }}</span>
                         </li>
                     @endforeach
                 </ul>

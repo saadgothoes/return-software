@@ -22,12 +22,17 @@ class ReturnControllerTest extends TestCase
         $this->actingAs(User::factory()->create());
     }
 
-    private function dispatched(string $qr = 'QR-1', int $stock = 9, Platform $platform = Platform::Daraz): Scan
+    private function product(int $stock = 9): Product
     {
-        return Scan::factory()
-            ->for(Product::factory()->withStock($stock)->state(['name' => 'Travel Mug']))
-            ->onPlatform($platform)
-            ->create(['qr_id' => $qr]);
+        return Product::factory()->withStock($stock)->create(['name' => 'Travel Mug']);
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    private function payload(Product $product, string $condition = 'good', string $platform = 'markaz'): array
+    {
+        return ['qr_id' => 'QR-1', 'product_id' => $product->id, 'platform' => $platform, 'condition' => $condition];
     }
 
     public function test_page_without_a_qr_shows_the_scanner(): void
@@ -35,124 +40,78 @@ class ReturnControllerTest extends TestCase
         $this->get(route('returns.create'))->assertOk()->assertSee('Scan QR with camera');
     }
 
-    public function test_page_shows_the_product_and_platform_of_the_dispatched_qr_with_both_buttons(): void
+    public function test_page_with_a_new_id_asks_for_product_courier_and_condition(): void
     {
-        $this->dispatched(platform: Platform::Markaz);
+        $this->product();
 
         $this->get(route('returns.create', ['qr' => 'QR-1']))
             ->assertOk()
             ->assertSee('Travel Mug')
             ->assertSee('Markaz')
-            ->assertSee('Theek hai')
-            ->assertSee('Damaged');
-    }
-
-    public function test_page_reports_a_qr_that_was_never_dispatched(): void
-    {
-        $this->get(route('returns.create', ['qr' => 'QR-404']))
-            ->assertOk()
-            ->assertSee('This QR was never dispatched')
-            ->assertDontSee('Theek hai');
+            ->assertSee('value="good"', false)
+            ->assertSee('value="damaged"', false);
     }
 
     public function test_page_reports_a_parcel_that_was_already_returned(): void
     {
-        $dispatch = $this->dispatched();
-        Scan::factory()->returnOf($dispatch, ReturnCondition::Damaged)->create();
+        $this->post(route('returns.store'), $this->payload($this->product()));
 
         $this->get(route('returns.create', ['qr' => 'QR-1']))
             ->assertOk()
             ->assertSee('This parcel was already returned')
-            ->assertDontSee('Theek hai');
+            ->assertDontSee('value="good"', false);
     }
 
-    public function test_theek_hai_return_adds_one_to_stock_and_copies_product_and_platform(): void
+    public function test_good_return_adds_one_to_stock_and_saves_the_id(): void
     {
-        $dispatch = $this->dispatched(platform: Platform::Markaz);
+        $product = $this->product();
 
-        $this->post(route('returns.store'), ['qr_id' => 'QR-1', 'condition' => 'good'])
+        $this->post(route('returns.store'), $this->payload($product))
             ->assertRedirect(route('returns.create'))
             ->assertSessionHas('success')
             ->assertSessionHas('scan_next', true);
 
-        $this->assertSame(10, $dispatch->product->fresh()->stock);
+        $this->assertSame(10, $product->fresh()->stock);
         $this->assertDatabaseHas('scans', [
             'qr_id' => 'QR-1',
             'type' => ScanType::Return->value,
             'return_condition' => ReturnCondition::Good->value,
-            'product_id' => $dispatch->product_id,
+            'product_id' => $product->id,
             'platform' => Platform::Markaz->value,
+            'quantity' => 1,
         ]);
     }
 
     public function test_damaged_return_does_not_change_stock_and_goes_to_the_damage_list(): void
     {
-        $dispatch = $this->dispatched(platform: Platform::DigiDukaan);
+        $product = $this->product();
 
-        $this->post(route('returns.store'), ['qr_id' => 'QR-1', 'condition' => 'damaged', 'note' => 'Handle broken'])
+        $this->post(route('returns.store'), [...$this->payload($product, 'damaged', 'digidukaan'), 'note' => 'Handle broken'])
             ->assertSessionHasNoErrors();
 
-        $this->assertSame(9, $dispatch->product->fresh()->stock);
-
-        $this->get(route('damages.index'))
-            ->assertOk()
-            ->assertSee('Travel Mug')
-            ->assertSee('DigiDukaan')
-            ->assertSee('QR-1')
-            ->assertSee('Handle broken');
+        $this->assertSame(9, $product->fresh()->stock);
+        $this->get(route('damages.index'))->assertSee('Travel Mug')->assertSee('QR-1')->assertSee('Handle broken');
     }
 
-    public function test_a_qr_that_was_never_dispatched_cannot_be_returned(): void
+    public function test_an_id_cannot_be_returned_twice(): void
     {
-        $product = Product::factory()->withStock(5)->create();
+        $product = $this->product();
 
-        $this->post(route('returns.store'), ['qr_id' => 'QR-404', 'condition' => 'good'])
-            ->assertSessionHasErrors('qr_id');
+        $this->post(route('returns.store'), $this->payload($product))->assertSessionHasNoErrors();
+        $this->post(route('returns.store'), $this->payload($product))->assertSessionHasErrors('qr_id');
 
-        $this->assertSame(5, $product->fresh()->stock);
-        $this->assertDatabaseCount('scans', 0);
-    }
-
-    public function test_a_parcel_cannot_be_returned_twice_and_stock_is_added_only_once(): void
-    {
-        $dispatch = $this->dispatched();
-
-        $this->post(route('returns.store'), ['qr_id' => 'QR-1', 'condition' => 'good'])->assertSessionHasNoErrors();
-        $this->post(route('returns.store'), ['qr_id' => 'QR-1', 'condition' => 'good'])->assertSessionHasErrors('qr_id');
-
-        $this->assertSame(10, $dispatch->product->fresh()->stock);
+        $this->assertSame(10, $product->fresh()->stock);
         $this->assertSame(1, Scan::query()->returns()->count());
     }
 
-    public function test_a_damaged_parcel_cannot_be_returned_again_as_good(): void
+    public function test_rejects_a_missing_product_courier_or_condition(): void
     {
-        $dispatch = $this->dispatched();
+        $product = $this->product();
 
-        $this->post(route('returns.store'), ['qr_id' => 'QR-1', 'condition' => 'damaged']);
-        $this->post(route('returns.store'), ['qr_id' => 'QR-1', 'condition' => 'good'])->assertSessionHasErrors('qr_id');
+        $this->post(route('returns.store'), ['qr_id' => 'QR-1'])->assertSessionHasErrors(['product_id', 'platform', 'condition']);
+        $this->post(route('returns.store'), $this->payload($product, 'lost'))->assertSessionHasErrors('condition');
 
-        $this->assertSame(9, $dispatch->product->fresh()->stock);
-    }
-
-    public function test_a_returned_qr_cannot_be_dispatched_again(): void
-    {
-        $dispatch = $this->dispatched();
-
-        $this->post(route('returns.store'), ['qr_id' => 'QR-1', 'condition' => 'good']);
-        $this->post(route('dispatch.store'), ['qr_id' => 'QR-1', 'product_id' => $dispatch->product_id, 'platform' => 'daraz'])
-            ->assertSessionHasErrors('qr_id');
-
-        $this->assertSame(10, $dispatch->product->fresh()->stock);
-    }
-
-    public function test_rejects_a_missing_or_unknown_condition(): void
-    {
-        $dispatch = $this->dispatched();
-
-        $this->post(route('returns.store'), ['qr_id' => 'QR-1'])->assertSessionHasErrors('condition');
-        $this->post(route('returns.store'), ['qr_id' => 'QR-1', 'condition' => 'lost'])->assertSessionHasErrors('condition');
-
-        $this->assertSame(9, $dispatch->product->fresh()->stock);
-        $this->assertSame(0, Scan::query()->returns()->count());
+        $this->assertSame(9, $product->fresh()->stock);
+        $this->assertDatabaseCount('scans', 0);
     }
 }

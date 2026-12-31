@@ -10,7 +10,7 @@ enum ReturnCondition: string
     public function label(): string
     {
         return match ($this) {
-            self::Good => 'Theek hai',
+            self::Good => 'Good',
             self::Damaged => 'Damaged',
         };
     }

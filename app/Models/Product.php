@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Models\Concerns\BelongsToUser;
 use Database\Factories\ProductFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Attributes\Scope;
@@ -16,6 +17,8 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 #[Fillable(['name', 'sku', 'weight_grams', 'cost_price', 'sale_price', 'low_stock_level', 'notes'])]
 class Product extends Model
 {
+    use BelongsToUser;
+
     /** @use HasFactory<ProductFactory> */
     use HasFactory;
 

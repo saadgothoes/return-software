@@ -28,6 +28,7 @@ class ScanFactory extends Factory
             'return_condition' => null,
             'product_id' => Product::factory(),
             'platform' => fake()->randomElement(Platform::cases()),
+            'quantity' => 1,
             'note' => null,
             'scanned_at' => now(),
         ];

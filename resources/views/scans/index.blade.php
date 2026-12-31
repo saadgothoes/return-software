@@ -1,7 +1,11 @@
 <x-layouts.app title="Scan History">
-    <x-page-header title="Scan History" :subtitle="number_format($scans->total()).' '.\Illuminate\Support\Str::plural('scan', $scans->total())" />
+    <x-page-header title="Scan History" icon="history" :subtitle="number_format($scans->total()).' '.\Illuminate\Support\Str::plural('entry', $scans->total())">
+        <x-slot:actions>
+            <x-export-button :href="route('scans.export', request()->query())" />
+        </x-slot:actions>
+    </x-page-header>
 
-    <x-card class="mb-4">
+    <x-card title="Filter" icon="filter" class="mb-5">
         <form method="GET" action="{{ route('scans.index') }}" class="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-[2fr_1fr_1fr_1fr_1fr_auto] lg:items-end">
             <x-field label="QR ID" name="qr" class="col-span-2 sm:col-span-3 lg:col-span-1">
                 <x-input name="qr" type="search" :value="request('qr')" autocomplete="off" placeholder="Search by QR ID" />
@@ -32,7 +36,7 @@
         </form>
     </x-card>
 
-    <x-card :padded="false">
+    <x-card title="Scans" icon="qr" tone="blue" :padded="false">
         <x-scan-list :scans="$scans" empty="No scans match these filters." />
     </x-card>
 

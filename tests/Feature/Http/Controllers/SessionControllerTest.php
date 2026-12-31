@@ -17,17 +17,17 @@ class SessionControllerTest extends TestCase
         }
     }
 
-    public function test_home_redirects_to_the_dashboard(): void
+    public function test_home_redirects_to_the_return_scanner(): void
     {
-        $this->get('/')->assertRedirect('/dashboard');
+        $this->get('/')->assertRedirect('/return');
     }
 
-    public function test_correct_credentials_log_in_and_open_the_dashboard(): void
+    public function test_correct_credentials_log_in_and_open_the_return_scanner(): void
     {
         $user = User::factory()->create();
 
         $this->post(route('login'), ['email' => $user->email, 'password' => 'password'])
-            ->assertRedirect(route('dashboard'));
+            ->assertRedirect(route('returns.create'));
 
         $this->assertAuthenticatedAs($user);
     }

@@ -29,23 +29,30 @@ class ProductControllerTest extends TestCase
             'weight_grams' => 120,
             'cost_price' => '250.00',
             'sale_price' => '699.50',
-            'low_stock_level' => 8,
+            'stock' => 50,
             'notes' => 'Fits the 14 Pro',
             ...$overrides,
         ];
     }
 
-    public function test_creating_a_product_saves_it_with_zero_stock(): void
+    public function test_creating_a_product_puts_the_first_stock_into_current_stock_and_history(): void
     {
         $this->post(route('products.store'), $this->validPayload())
             ->assertRedirect(route('products.index'));
 
-        $this->assertDatabaseHas('products', [
-            'name' => 'Phone Case Blue',
-            'weight_grams' => 120,
-            'low_stock_level' => 8,
-            'stock' => 0,
-        ]);
+        $product = Product::query()->sole();
+
+        $this->assertSame(50, $product->stock);
+        $this->assertSame(5, $product->low_stock_level);
+        $this->assertDatabaseHas('stock_additions', ['product_id' => $product->id, 'quantity' => 50]);
+    }
+
+    public function test_a_product_can_start_with_zero_stock(): void
+    {
+        $this->post(route('products.store'), $this->validPayload(['stock' => 0]))->assertSessionHasNoErrors();
+
+        $this->assertDatabaseCount('stock_additions', 0);
+        $this->assertDatabaseHas('products', ['name' => 'Phone Case Blue', 'stock' => 0]);
     }
 
     public function test_creating_a_product_requires_a_name_and_a_positive_weight(): void
@@ -66,13 +73,6 @@ class ProductControllerTest extends TestCase
         $this->assertDatabaseCount('products', 1);
     }
 
-    public function test_stock_cannot_be_set_through_the_product_form(): void
-    {
-        $this->post(route('products.store'), $this->validPayload(['stock' => 999]));
-
-        $this->assertDatabaseHas('products', ['name' => 'Phone Case Blue', 'stock' => 0]);
-    }
-
     public function test_editing_a_product_updates_its_details_but_not_its_stock(): void
     {
         $product = Product::factory()->withStock(7)->create(['name' => 'Old name', 'sku' => 'KEEP-ME']);
@@ -86,6 +86,17 @@ class ProductControllerTest extends TestCase
             'weight_grams' => 120,
             'stock' => 7,
         ]);
+    }
+
+    public function test_editing_can_add_more_stock_and_logs_it(): void
+    {
+        $product = Product::factory()->withStock(7)->create();
+
+        $this->put(route('products.update', $product), $this->validPayload(['add_stock' => 50]))
+            ->assertSessionHasNoErrors();
+
+        $this->assertSame(57, $product->fresh()->stock);
+        $this->assertDatabaseHas('stock_additions', ['product_id' => $product->id, 'quantity' => 50]);
     }
 
     public function test_edit_page_shows_the_saved_details(): void

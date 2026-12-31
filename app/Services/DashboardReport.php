@@ -13,9 +13,9 @@ use Illuminate\Support\Collection;
 class DashboardReport
 {
     private const COUNTS = "
-        coalesce(sum(case when type = 'dispatch' then 1 else 0 end), 0) as dispatches,
-        coalesce(sum(case when type = 'return' then 1 else 0 end), 0) as returns,
-        coalesce(sum(case when return_condition = 'damaged' then 1 else 0 end), 0) as damaged
+        coalesce(sum(case when type = 'dispatch' then quantity else 0 end), 0) as dispatches,
+        coalesce(sum(case when type = 'return' then quantity else 0 end), 0) as returns,
+        coalesce(sum(case when return_condition = 'damaged' then quantity else 0 end), 0) as damaged
     ";
 
     /**

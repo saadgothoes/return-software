@@ -14,11 +14,14 @@ const startButton = part('start');
 const stopButton = part('stop');
 const torchButton = part('torch');
 const status = part('status');
+const idle = part('idle');
 
 let scanner = null;
 let handled = false;
 
-const show = (element, visible) => element.classList.toggle('hidden', !visible);
+const show = (element, visible) => {
+    element.hidden = !visible;
+};
 
 const setStatus = (message, isError = false) => {
     status.textContent = message;
@@ -68,6 +71,7 @@ const onDecode = (result) => {
 const stop = () => {
     scanner?.stop();
     show(viewport, false);
+    show(idle, true);
     show(stopButton, false);
     show(torchButton, false);
     show(startButton, true);
@@ -89,6 +93,7 @@ const start = async () => {
     }
 
     show(viewport, true);
+    show(idle, false);
     show(startButton, false);
     show(stopButton, true);
 
@@ -96,7 +101,7 @@ const start = async () => {
         scanner ??= new QrScanner(video, onDecode, {
             preferredCamera: 'environment',
             maxScansPerSecond: 12,
-            highlightScanRegion: true,
+            highlightScanRegion: false,
             highlightCodeOutline: true,
             returnDetailedScanResult: true,
         });

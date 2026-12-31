@@ -8,6 +8,18 @@
         <x-input name="name" :value="old('name', $product->name)" maxlength="150" required autocomplete="off" />
     </x-field>
 
+    @if ($product->exists)
+        <x-field label="Add more stock (optional)" name="add_stock" :hint="'Current stock: '.$product->stock.'. The number you enter is added to it.'">
+            <x-input name="add_stock" type="number" inputmode="numeric" min="1" max="1000000" step="1" :value="old('add_stock')" placeholder="e.g. 50" />
+        </x-field>
+    @endif
+
+    @unless ($product->exists)
+        <x-field label="Stock (units you have now)" name="stock">
+            <x-input name="stock" type="number" inputmode="numeric" min="0" max="1000000" step="1" :value="old('stock')" placeholder="e.g. 50" required />
+        </x-field>
+    @endunless
+
     <div class="grid gap-4 sm:grid-cols-2">
         <x-field label="Weight (grams)" name="weight_grams">
             <x-input name="weight_grams" type="number" inputmode="numeric" min="1" step="1" :value="old('weight_grams', $product->weight_grams)" required />
@@ -26,22 +38,12 @@
         </x-field>
     </div>
 
-    <x-field label="Low stock alert level" name="low_stock_level" hint="You get a low stock alert on the dashboard when stock is at or below this number.">
-        <x-input name="low_stock_level" type="number" inputmode="numeric" min="0" step="1" :value="old('low_stock_level', $product->low_stock_level ?? 5)" required />
-    </x-field>
-
     <x-field label="Notes (optional)" name="notes">
         <x-textarea name="notes" maxlength="2000">{{ old('notes', $product->notes) }}</x-textarea>
     </x-field>
 
-    @if ($product->exists)
-        <p class="rounded-xl bg-slate-50 px-4 py-3 text-sm text-slate-600">
-            Current stock: <strong>{{ $product->stock }}</strong>. Stock only changes through Add Stock, Dispatch and Return.
-        </p>
-    @endif
-
     <div class="flex flex-col-reverse gap-3 sm:flex-row sm:justify-end">
         <x-button variant="secondary" :href="route('products.index')">Cancel</x-button>
-        <x-button>{{ $product->exists ? 'Save changes' : 'Add product' }}</x-button>
+        <x-button><x-icon name="check" class="size-5" /> {{ $product->exists ? 'Save changes' : 'Add product' }}</x-button>
     </div>
 </form>

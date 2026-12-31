@@ -18,11 +18,6 @@ use Illuminate\Validation\ValidationException;
  */
 class InventoryService
 {
-    public function dispatchFor(string $qrId): ?Scan
-    {
-        return Scan::query()->dispatches()->where('qr_id', $qrId)->with('product')->first();
-    }
-
     public function returnFor(string $qrId): ?Scan
     {
         return Scan::query()->returns()->where('qr_id', $qrId)->with('product')->first();
@@ -46,60 +41,45 @@ class InventoryService
     }
 
     /**
-     * Send one parcel out: records the scan and takes 1 from stock.
+     * Send parcels out: takes them from stock and logs one dispatch entry.
      *
-     * @throws ValidationException when the QR was already dispatched or the product has no stock
+     * @throws ValidationException when the product does not have that many in stock
      */
-    public function dispatch(string $qrId, Product $product, Platform $platform): Scan
+    public function dispatch(Product $product, Platform $platform, int $quantity): Scan
     {
-        try {
-            return DB::transaction(function () use ($qrId, $product, $platform): Scan {
-                if ($existing = $this->dispatchFor($qrId)) {
-                    throw $this->alreadyDispatched($existing);
-                }
+        return DB::transaction(function () use ($product, $platform, $quantity): Scan {
+            $decremented = Product::query()
+                ->whereKey($product->getKey())
+                ->where('stock', '>=', $quantity)
+                ->decrement('stock', $quantity);
 
-                $decremented = Product::query()
-                    ->whereKey($product->getKey())
-                    ->where('stock', '>', 0)
-                    ->decrement('stock');
+            if ($decremented === 0) {
+                $stock = (int) Product::query()->whereKey($product->getKey())->value('stock');
 
-                if ($decremented === 0) {
-                    throw ValidationException::withMessages([
-                        'product_id' => "{$product->name} is out of stock, so it cannot be dispatched.",
-                    ]);
-                }
-
-                return Scan::create([
-                    'qr_id' => $qrId,
-                    'type' => ScanType::Dispatch,
-                    'product_id' => $product->getKey(),
-                    'platform' => $platform,
-                    'scanned_at' => now(),
+                throw ValidationException::withMessages([
+                    'quantity' => "{$product->name} has only {$stock} in stock, so {$quantity} cannot be dispatched.",
                 ]);
-            });
-        } catch (UniqueConstraintViolationException) {
-            throw ValidationException::withMessages(['qr_id' => 'This QR was already dispatched.']);
-        }
+            }
+
+            return Scan::create([
+                'type' => ScanType::Dispatch,
+                'product_id' => $product->getKey(),
+                'platform' => $platform,
+                'quantity' => $quantity,
+                'scanned_at' => now(),
+            ]);
+        });
     }
 
     /**
      * Take one parcel back. Good returns go back into stock; damaged ones do not.
-     * The product and platform come from the original dispatch.
      *
-     * @throws ValidationException when the QR was never dispatched or was already returned
+     * @throws ValidationException when the QR was already returned
      */
-    public function registerReturn(string $qrId, ReturnCondition $condition, ?string $note = null): Scan
+    public function registerReturn(string $qrId, Product $product, Platform $platform, ReturnCondition $condition, ?string $note = null): Scan
     {
         try {
-            return DB::transaction(function () use ($qrId, $condition, $note): Scan {
-                $dispatch = $this->dispatchFor($qrId);
-
-                if (! $dispatch) {
-                    throw ValidationException::withMessages([
-                        'qr_id' => 'This QR was never dispatched, so it cannot be returned.',
-                    ]);
-                }
-
+            return DB::transaction(function () use ($qrId, $product, $platform, $condition, $note): Scan {
                 if ($existing = $this->returnFor($qrId)) {
                     throw $this->alreadyReturned($existing);
                 }
@@ -108,14 +88,14 @@ class InventoryService
                     'qr_id' => $qrId,
                     'type' => ScanType::Return,
                     'return_condition' => $condition,
-                    'product_id' => $dispatch->product_id,
-                    'platform' => $dispatch->platform,
+                    'product_id' => $product->getKey(),
+                    'platform' => $platform,
                     'note' => $note,
                     'scanned_at' => now(),
                 ]);
 
                 if ($condition === ReturnCondition::Good) {
-                    Product::query()->whereKey($dispatch->product_id)->increment('stock');
+                    Product::query()->whereKey($product->getKey())->increment('stock');
                 }
 
                 return $return;
@@ -123,18 +103,6 @@ class InventoryService
         } catch (UniqueConstraintViolationException) {
             throw ValidationException::withMessages(['qr_id' => 'This parcel was already returned.']);
         }
-    }
-
-    private function alreadyDispatched(Scan $dispatch): ValidationException
-    {
-        return ValidationException::withMessages([
-            'qr_id' => sprintf(
-                'This QR was already dispatched on %s (%s, %s).',
-                $dispatch->scanned_at->format('d M Y'),
-                $dispatch->product->name,
-                $dispatch->platform->label(),
-            ),
-        ]);
     }
 
     private function alreadyReturned(Scan $return): ValidationException

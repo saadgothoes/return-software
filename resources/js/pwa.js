@@ -13,7 +13,9 @@ const isIos = /iphone|ipad|ipod/i.test(window.navigator.userAgent);
 let installPrompt = null;
 
 const toggle = (selector, visible) => {
-    document.querySelectorAll(selector).forEach((element) => element.classList.toggle('hidden', !visible));
+    document.querySelectorAll(selector).forEach((element) => {
+        element.hidden = !visible;
+    });
 };
 
 window.addEventListener('beforeinstallprompt', (event) => {

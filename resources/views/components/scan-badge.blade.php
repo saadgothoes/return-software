@@ -5,5 +5,5 @@
 @elseif ($scan->return_condition === \App\Enums\ReturnCondition::Damaged)
     <x-badge tone="red">Return · Damaged</x-badge>
 @else
-    <x-badge tone="green">Return · Theek hai</x-badge>
+    <x-badge tone="green">Return · Good</x-badge>
 @endif

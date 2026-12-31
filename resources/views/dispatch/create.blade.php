@@ -1,75 +1,70 @@
 <x-layouts.app title="Dispatch">
-    <x-page-header title="Dispatch" subtitle="Scan the parcel QR, then choose the product and platform." />
+    <x-page-header title="Dispatch" icon="dispatch" subtitle="Pick the product, the quantity and the courier.">
+        <x-slot:actions>
+            <x-export-button :href="route('scans.export', ['type' => 'dispatch'])" label="Export dispatches" />
+        </x-slot:actions>
+    </x-page-header>
 
-    @if ($qr === null)
-        <x-card>
-            <x-qr-scanner :url="route('dispatch.create')" :autostart="session('scan_next', false)" />
+    <div class="mb-4 grid grid-cols-4 gap-2 sm:gap-2.5">
+        <x-stat label="Today" :value="$todayByPlatform->sum('dispatches')" icon="check" tone="blue" />
+        <x-stat label="Daraz" :value="$todayByPlatform[0]['dispatches']" tone="amber" />
+        <x-stat label="DigiDukaan" :value="$todayByPlatform[1]['dispatches']" tone="green" />
+        <x-stat label="Markaz" :value="$todayByPlatform[2]['dispatches']" tone="violet" />
+    </div>
 
-            <form method="GET" action="{{ route('dispatch.create') }}" class="mt-5 border-t border-slate-100 pt-4">
-                <x-field label="Or type the QR ID" name="qr">
-                    <div class="flex gap-2">
-                        <x-input name="qr" autocomplete="off" autocapitalize="off" spellcheck="false" required />
-                        <x-button variant="secondary" class="px-4">Next</x-button>
-                    </div>
-                </x-field>
-            </form>
-        </x-card>
-    @elseif ($existing)
-        <x-alert type="error" title="This QR was already dispatched">
-            <span class="break-all font-mono">{{ $qr }}</span> went out on {{ $existing->scanned_at->format('d M Y, h:i A') }}
-            as {{ $existing->product->name }} on {{ $existing->platform->label() }}. A QR can only be dispatched once.
-        </x-alert>
-
-        <x-button :href="route('dispatch.create')" class="mt-4 w-full">Scan another QR</x-button>
-    @elseif ($products->isEmpty())
+    @if ($products->isEmpty())
         <x-alert type="info">
             You need a product first. <a href="{{ route('products.create') }}" class="font-semibold underline">Add a product</a>.
         </x-alert>
     @else
         <x-card>
-            <div class="mb-4 flex items-start justify-between gap-3 rounded-xl bg-slate-50 px-4 py-3">
-                <div class="min-w-0">
-                    <p class="text-xs font-medium text-slate-500">Scanned QR ID</p>
-                    <p class="break-all font-mono text-sm font-semibold">{{ $qr }}</p>
-                </div>
-                <a href="{{ route('dispatch.create') }}" class="shrink-0 text-sm font-medium text-brand-700">Change</a>
-            </div>
-
             <form method="POST" action="{{ route('dispatch.store') }}" class="space-y-5">
                 @csrf
-                <input type="hidden" name="qr_id" value="{{ $qr }}">
-                @error('qr_id')
-                    <x-alert type="error">{{ $message }}</x-alert>
-                @enderror
 
                 <x-field label="Product" name="product_id">
                     <x-select name="product_id" required>
                         <option value="">Select a product</option>
                         @foreach ($products as $product)
-                            <option value="{{ $product->id }}" @disabled($product->stock < 1) @selected((string) old('product_id', $defaults['product_id'] ?? null) === (string) $product->id)>
+                            <option value="{{ $product->id }}" data-label="{{ $product->name }}" data-hint="{{ $product->stock < 1 ? 'out of stock' : 'stock '.$product->stock }}" @disabled($product->stock < 1) @selected((string) old('product_id', $defaults['product_id'] ?? null) === (string) $product->id)>
                                 {{ $product->name }} ({{ $product->stock < 1 ? 'out of stock' : 'stock '.$product->stock }})
                             </option>
                         @endforeach
                     </x-select>
                 </x-field>
 
+                <x-field label="How many parcels?" name="quantity">
+                    <div class="mb-2.5 grid grid-cols-4 gap-2.5">
+                        @foreach ([1, 2, 3, 5, 10, 20, 50, 100] as $amount)
+                            <button type="button" data-fill="quantity" data-value="{{ $amount }}" class="rounded-2xl bg-slate-50 py-3 text-base font-bold text-slate-700 ring-1 ring-slate-200 transition active:scale-[0.98] aria-pressed:bg-indigo-600 aria-pressed:text-white aria-pressed:ring-indigo-600">{{ $amount }}</button>
+                        @endforeach
+                    </div>
+                    <x-input name="quantity" type="number" inputmode="numeric" min="1" :value="old('quantity')" placeholder="Or type the number" required />
+                </x-field>
+
+                @php
+                    $platformChecked = [
+                        'daraz' => 'peer-checked:bg-linear-to-br peer-checked:from-orange-400 peer-checked:to-orange-600 peer-checked:text-white peer-checked:shadow-orange-500/30 peer-checked:ring-orange-500',
+                        'digidukaan' => 'peer-checked:bg-linear-to-br peer-checked:from-emerald-400 peer-checked:to-emerald-600 peer-checked:text-white peer-checked:shadow-emerald-500/30 peer-checked:ring-emerald-500',
+                        'markaz' => 'peer-checked:bg-linear-to-br peer-checked:from-violet-500 peer-checked:to-purple-600 peer-checked:text-white peer-checked:shadow-violet-500/30 peer-checked:ring-violet-500',
+                    ];
+                @endphp
                 <fieldset>
-                    <legend class="block text-sm font-medium text-slate-700">Platform</legend>
-                    <div class="mt-1 grid grid-cols-3 gap-2">
+                    <legend class="mb-1.5 block text-sm font-semibold text-slate-700">Courier</legend>
+                    <div class="grid grid-cols-3 gap-2.5">
                         @foreach ($platforms as $platform)
                             <label class="cursor-pointer">
                                 <input type="radio" name="platform" value="{{ $platform->value }}" class="peer sr-only" required
                                        @checked(old('platform', $defaults['platform'] ?? null) === $platform->value)>
-                                <span class="block rounded-xl border border-slate-300 bg-white px-2 py-3.5 text-center text-sm font-semibold text-slate-700 shadow-sm peer-checked:border-brand-600 peer-checked:bg-brand-50 peer-checked:text-brand-700 peer-focus-visible:ring-2 peer-focus-visible:ring-brand-500">{{ $platform->label() }}</span>
+                                <span class="block rounded-2xl bg-slate-50 px-2 py-4 text-center text-sm font-bold text-slate-700 ring-1 ring-slate-200 transition peer-checked:shadow-lg peer-focus-visible:ring-4 {{ $platformChecked[$platform->value] }}">{{ $platform->label() }}</span>
                             </label>
                         @endforeach
                     </div>
                     @error('platform')
-                        <p class="mt-1 text-sm text-red-600">{{ $message }}</p>
+                        <p class="mt-1.5 text-sm font-medium text-rose-600">{{ $message }}</p>
                     @enderror
                 </fieldset>
 
-                <x-button class="w-full py-4">Dispatch parcel</x-button>
+                <x-button class="w-full py-4 text-lg"><x-icon name="check" class="size-6" /> Save dispatch</x-button>
             </form>
         </x-card>
     @endif

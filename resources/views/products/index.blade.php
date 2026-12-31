@@ -1,56 +1,52 @@
 <x-layouts.app title="Products">
-    <x-page-header title="Products">
+    <x-page-header title="Products" icon="products" :subtitle="$products->total().' '.\Illuminate\Support\Str::plural('product', $products->total())">
         <x-slot:actions>
-            <x-button :href="route('products.create')" class="px-4 py-2.5">Add Product</x-button>
+            <x-export-button :href="route('products.export', request()->query())" />
+            <x-button variant="light" :href="route('products.create')" class="px-4 py-2.5 text-sm"><x-icon name="plus" class="size-4" /> Add Product</x-button>
         </x-slot:actions>
     </x-page-header>
 
-    <form method="GET" action="{{ route('products.index') }}" class="mb-4 flex gap-2">
-        <label for="q" class="sr-only">Search products</label>
-        <input id="q" type="search" name="q" value="{{ $search }}" placeholder="Search by name or SKU"
-               class="block w-full min-w-0 rounded-xl border border-slate-300 bg-white px-3.5 py-3 text-slate-900 shadow-sm placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-brand-500">
-        <x-button variant="secondary" class="px-4"><x-icon name="search" /><span class="sr-only">Search</span></x-button>
-    </form>
-
     <x-card :padded="false">
-        @if ($products->isEmpty())
-            <p class="px-4 py-10 text-center text-sm text-slate-500">
-                {{ $search ? 'No products match your search.' : 'No products yet. Add your first product to get started.' }}
-            </p>
-        @else
-            <div class="overflow-x-auto">
-                <table class="w-full text-sm">
-                    <thead class="text-left text-xs uppercase tracking-wide text-slate-500">
-                        <tr>
-                            <th class="px-4 py-2 font-medium">Product</th>
-                            <th class="px-4 py-2 text-right font-medium">Weight</th>
-                            <th class="hidden px-4 py-2 text-right font-medium md:table-cell">Cost</th>
-                            <th class="hidden px-4 py-2 text-right font-medium md:table-cell">Sale</th>
-                            <th class="px-4 py-2 text-right font-medium">Stock</th>
-                            <th class="px-4 py-2"><span class="sr-only">Edit</span></th>
-                        </tr>
-                    </thead>
-                    <tbody class="divide-y divide-slate-100 tabular-nums">
-                        @foreach ($products as $product)
-                            <tr>
-                                <td class="px-4 py-3">
-                                    <p class="font-medium">{{ $product->name }}</p>
-                                    @if ($product->sku)
-                                        <p class="text-xs text-slate-500">{{ $product->sku }}</p>
-                                    @endif
-                                </td>
-                                <td class="whitespace-nowrap px-4 py-3 text-right">{{ number_format($product->weight_grams) }} g</td>
-                                <td class="hidden px-4 py-3 text-right md:table-cell">{{ $product->cost_price !== null ? 'Rs '.number_format($product->cost_price, 2) : '—' }}</td>
-                                <td class="hidden px-4 py-3 text-right md:table-cell">{{ $product->sale_price !== null ? 'Rs '.number_format($product->sale_price, 2) : '—' }}</td>
-                                <td @class(['px-4 py-3 text-right font-semibold', 'text-red-700' => $product->isLowOnStock()])>{{ $product->stock }}</td>
-                                <td class="px-4 py-3 text-right">
-                                    <a href="{{ route('products.edit', $product) }}" class="inline-flex items-center gap-1 font-medium text-brand-700"><x-icon name="edit" class="size-4" /> Edit</a>
-                                </td>
-                            </tr>
-                        @endforeach
-                    </tbody>
-                </table>
+        <form method="GET" action="{{ route('products.index') }}" class="flex gap-2 p-4">
+            <label for="q" class="sr-only">Search products</label>
+            <div class="relative grow">
+                <x-icon name="search" class="pointer-events-none absolute top-1/2 left-4 size-5 -translate-y-1/2 text-slate-400" />
+                <input id="q" type="search" name="q" value="{{ $search }}" placeholder="Search by name or SKU"
+                       class="block w-full min-w-0 rounded-2xl border border-slate-200 bg-slate-50/70 py-3 pr-4 pl-12 text-slate-900 transition placeholder:text-slate-400 focus:border-indigo-500 focus:bg-white focus:ring-4 focus:ring-indigo-500/15 focus:outline-none">
             </div>
+            <x-button variant="secondary" class="px-4"><x-icon name="search" /><span class="sr-only">Search</span></x-button>
+        </form>
+
+        @if ($products->isEmpty())
+            <div class="flex flex-col items-center gap-2 px-5 pt-4 pb-10 text-center">
+                <span class="flex size-12 items-center justify-center rounded-2xl bg-slate-100 text-slate-400"><x-icon name="products" class="size-6" /></span>
+                <p class="text-sm text-slate-500">{{ $search ? 'No products match your search.' : 'No products yet. Add your first product to get started.' }}</p>
+            </div>
+        @else
+            <ul class="divide-y divide-slate-100 border-t border-slate-100">
+                @foreach ($products as $product)
+                    @php($low = $product->isLowOnStock())
+                    <li class="flex items-center gap-3 px-5 py-4 transition hover:bg-slate-50/70">
+                        <span class="flex size-11 shrink-0 items-center justify-center rounded-2xl bg-linear-to-br from-indigo-500 to-fuchsia-500 font-bold text-white shadow-md shadow-indigo-500/20">{{ mb_strtoupper(mb_substr($product->name, 0, 1)) }}</span>
+                        <div class="min-w-0 grow">
+                            <a href="{{ route('products.show', $product) }}" class="block truncate font-semibold text-indigo-700 hover:underline">{{ $product->name }}</a>
+                            <p class="mt-0.5 flex flex-wrap gap-x-2 text-xs text-slate-500">
+                                @if ($product->sku)<span>{{ $product->sku }}</span>@endif
+                                <span>{{ number_format($product->weight_grams) }} g</span>
+                                @if ($product->sale_price !== null)<span class="hidden sm:inline">Rs {{ number_format($product->sale_price, 2) }}</span>@endif
+                            </p>
+                        </div>
+                        <span @class([
+                            'shrink-0 rounded-xl px-3 py-1.5 text-sm font-extrabold tabular-nums',
+                            'bg-rose-100 text-rose-700' => $low,
+                            'bg-emerald-100 text-emerald-700' => ! $low,
+                        ])>{{ $product->stock }}</span>
+                        <a href="{{ route('products.edit', $product) }}" class="inline-flex shrink-0 items-center gap-1 rounded-xl bg-indigo-50 px-3 py-1.5 text-sm font-semibold text-indigo-700 hover:bg-indigo-100">
+                            <x-icon name="edit" class="size-4" /> Edit
+                        </a>
+                    </li>
+                @endforeach
+            </ul>
         @endif
     </x-card>
 

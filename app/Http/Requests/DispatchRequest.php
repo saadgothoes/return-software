@@ -14,9 +14,9 @@ class DispatchRequest extends FormRequest
     public function rules(): array
     {
         return [
-            'qr_id' => ['required', 'string', 'max:255'],
-            'product_id' => ['required', 'integer', 'exists:products,id'],
+            'product_id' => ['required', 'integer', Rule::exists('products', 'id')->where('user_id', $this->user()->id)],
             'platform' => ['required', Rule::enum(Platform::class)],
+            'quantity' => ['required', 'integer', 'min:1', 'max:1000000'],
         ];
     }
 
@@ -26,7 +26,6 @@ class DispatchRequest extends FormRequest
     public function attributes(): array
     {
         return [
-            'qr_id' => 'QR ID',
             'product_id' => 'product',
         ];
     }

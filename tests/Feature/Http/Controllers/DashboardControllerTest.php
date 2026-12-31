@@ -79,14 +79,18 @@ class DashboardControllerTest extends TestCase
 
         $response = $this->get(route('dashboard'))->assertOk();
 
-        /** @var Collection<int, array<string, mixed>> $rows */
+        /** @var Collection<string, array{dispatches: int, returns: int, damaged: int}> $rows */
         $rows = $response->viewData('platforms')->keyBy(fn (array $row) => $row['platform']->value);
 
-        $this->assertSame(['dispatches' => 2, 'returns' => 1, 'damaged' => 0], $rows['daraz']->only(['dispatches', 'returns', 'damaged']) ?? [
-            'dispatches' => $rows['daraz']['dispatches'], 'returns' => $rows['daraz']['returns'], 'damaged' => $rows['daraz']['damaged'],
-        ]);
-        $this->assertSame([0, 0, 0], [$rows['digidukaan']['dispatches'], $rows['digidukaan']['returns'], $rows['digidukaan']['damaged']]);
-        $this->assertSame([1, 1, 1], [$rows['markaz']['dispatches'], $rows['markaz']['returns'], $rows['markaz']['damaged']]);
+        $counts = fn (string $platform): array => [
+            $rows[$platform]['dispatches'],
+            $rows[$platform]['returns'],
+            $rows[$platform]['damaged'],
+        ];
+
+        $this->assertSame([2, 1, 0], $counts('daraz'));
+        $this->assertSame([0, 0, 0], $counts('digidukaan'));
+        $this->assertSame([1, 1, 1], $counts('markaz'));
         $response->assertViewHas('range', ['dispatches' => 3, 'returns' => 2, 'damaged' => 1]);
     }
 
