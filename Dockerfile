@@ -43,7 +43,10 @@ WORKDIR /var/www/html
 COPY . .
 COPY --from=vendor /app/vendor ./vendor
 COPY --from=assets /app/public/build ./public/build
+COPY docker/apache-limits.conf /etc/apache2/conf-enabled/zz-limits.conf
+# Caches that do not depend on the host's settings are built now, so a sleeping server wakes faster.
 RUN composer dump-autoload --no-dev --optimize --no-interaction \
+    && php artisan event:cache && php artisan route:cache && php artisan view:cache \
     && chown -R www-data:www-data storage bootstrap/cache
 
 CMD ["sh", "docker/start.sh"]

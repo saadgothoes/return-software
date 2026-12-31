@@ -16,7 +16,8 @@ if [ -n "$ADMIN_LOGIN" ] && [ -n "$ADMIN_PASSWORD" ]; then
     php artisan owner:set --first-only --email="$ADMIN_LOGIN" --name="${ADMIN_NAME:-Admin}" --password="$ADMIN_PASSWORD" --no-interaction
 fi
 
-php artisan optimize
+# Config holds the host's secrets, so only this cache is built at start.
+php artisan config:cache
 chown -R www-data:www-data storage bootstrap/cache
 
 exec apache2-foreground
