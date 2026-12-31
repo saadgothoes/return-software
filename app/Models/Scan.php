@@ -101,8 +101,8 @@ class Scan extends Model
     }
 
     /**
-     * Contains-match on the QR id. "!" is the LIKE escape character because
-     * SQLite has no default one while MySQL defaults to a backslash.
+     * Case-insensitive contains-match on the QR id (PostgreSQL LIKE is case
+     * sensitive). "!" is the escape character because SQLite has no default one.
      *
      * @param  Builder<Scan>  $query
      */
@@ -111,6 +111,6 @@ class Scan extends Model
     {
         $escaped = strtr($term, ['!' => '!!', '%' => '!%', '_' => '!_']);
 
-        $query->whereRaw("qr_id like ? escape '!'", ["%{$escaped}%"]);
+        $query->whereRaw("lower(qr_id) like lower(?) escape '!'", ["%{$escaped}%"]);
     }
 }

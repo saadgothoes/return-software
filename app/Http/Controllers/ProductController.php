@@ -54,7 +54,7 @@ class ProductController extends Controller
     {
         return Product::query()
             ->when($search !== '', fn (Builder $query) => $query->where(
-                fn (Builder $query) => $query->where('name', 'like', "%{$search}%")->orWhere('sku', 'like', "%{$search}%"),
+                fn (Builder $query) => $query->whereLike('name', "%{$search}%")->orWhereLike('sku', "%{$search}%"),
             ))
             ->orderBy('name')
             ->orderBy('id');
