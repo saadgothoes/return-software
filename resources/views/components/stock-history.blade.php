@@ -11,8 +11,10 @@
                     <p class="truncate font-semibold">{{ $addition->product->name }}</p>
                     <p class="text-xs text-slate-500">{{ $addition->created_at->format('d M Y, h:i A') }}@if ($addition->note) · {{ $addition->note }}@endif</p>
                 </div>
-                <span class="rounded-xl bg-emerald-100 px-3 py-1 text-sm font-extrabold tabular-nums text-emerald-700">+{{ number_format($addition->quantity) }}</span>
-                <x-button variant="secondary" :href="route('stock.edit', $addition)" class="shrink-0 px-3 py-2 text-sm"><x-icon name="edit" class="size-4" /> Edit</x-button>
+                <span @class(['rounded-xl px-3 py-1 text-sm font-extrabold whitespace-nowrap tabular-nums', 'bg-rose-100 text-rose-700' => $addition->isRemoval(), 'bg-emerald-100 text-emerald-700' => ! $addition->isRemoval()])>{{ $addition->isRemoval() ? '−' : '+' }}{{ number_format(abs($addition->quantity)) }}</span>
+                @unless ($addition->isRemoval())
+                    <x-button variant="secondary" :href="route('stock.edit', $addition)" class="shrink-0 px-3 py-2 text-sm"><x-icon name="edit" class="size-4" /> Edit</x-button>
+                @endunless
             </li>
         @endforeach
     </ul>

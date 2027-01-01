@@ -5,6 +5,8 @@
         </x-slot:actions>
     </x-page-header>
 
+    <x-section-tabs section="returns" />
+
     @php
         $keep = array_filter(['platform' => $platform?->value]);
     @endphp

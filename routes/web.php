@@ -11,6 +11,7 @@ use App\Http\Controllers\ReturnController;
 use App\Http\Controllers\ScanController;
 use App\Http\Controllers\SessionController;
 use App\Http\Controllers\StockAdditionController;
+use App\Http\Controllers\StockCorrectionController;
 use App\Http\Controllers\UserController;
 use Illuminate\Support\Facades\Route;
 
@@ -41,6 +42,7 @@ Route::middleware('auth')->group(function () {
 
     Route::get('/products/export', [ProductController::class, 'export'])->name('products.export');
     Route::resource('products', ProductController::class)->except(['destroy']);
+    Route::put('/products/{product}/stock', StockCorrectionController::class)->name('products.stock');
 
     Route::get('/stock/create', [StockAdditionController::class, 'create'])->name('stock.create');
     Route::post('/stock', [StockAdditionController::class, 'store'])->name('stock.store');

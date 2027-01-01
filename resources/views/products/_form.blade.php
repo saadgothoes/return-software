@@ -12,6 +12,7 @@
         <x-field label="Add more stock (optional)" name="add_stock" :hint="'Current stock: '.$product->stock.'. The number you enter is added to it.'">
             <x-input name="add_stock" type="number" inputmode="numeric" min="1" max="1000000" step="1" :value="old('add_stock')" placeholder="e.g. 50" />
         </x-field>
+        <p class="-mt-2 text-sm text-slate-600">Entered too much by mistake? <a href="{{ route('products.show', $product) }}#correct-stock" class="font-semibold text-indigo-700 underline">Lower the stock here</a>.</p>
     @endif
 
     @unless ($product->exists)

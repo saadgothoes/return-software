@@ -1,6 +1,8 @@
 <x-layouts.app title="Add Stock">
     <x-page-header title="Add Stock" icon="stock" subtitle="Choose a product and enter how many units arrived." />
 
+    <x-section-tabs section="products" />
+
     @if ($products->isEmpty())
         <x-alert type="info">
             You need a product first. <a href="{{ route('products.create') }}" class="font-semibold underline">Add a product</a>.

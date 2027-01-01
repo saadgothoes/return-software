@@ -41,6 +41,32 @@ class InventoryService
     }
 
     /**
+     * Set the stock to the number that is really there. The difference is kept in the
+     * stock history, as a negative entry when units are taken out.
+     *
+     * @throws ValidationException when the stock changed since the user saw it
+     */
+    public function correctStock(Product $product, int $stock, int $seen): void
+    {
+        DB::transaction(function () use ($product, $stock, $seen): void {
+            $current = Product::query()->lockForUpdate()->findOrFail($product->getKey());
+
+            if ($current->stock !== $seen) {
+                throw ValidationException::withMessages([
+                    'correct_stock' => "The stock changed to {$current->stock} in the meantime. Check the number and save again.",
+                ]);
+            }
+
+            if ($stock === $seen) {
+                return;
+            }
+
+            $current->stockAdditions()->create(['quantity' => $stock - $seen, 'note' => 'Stock corrected']);
+            $current->forceFill(['stock' => $stock])->save();
+        });
+    }
+
+    /**
      * Correct a wrongly entered addition; the stock moves by the difference.
      *
      * @throws ValidationException when the units to take back are no longer in stock
@@ -158,7 +184,7 @@ class InventoryService
             $stock = (int) Product::query()->whereKey($productId)->value('stock');
 
             throw ValidationException::withMessages([
-                'quantity' => "Only {$stock} are left in stock, so {$units} cannot be taken back. The rest was already dispatched.",
+                'quantity' => "Only {$stock} are left in stock, so {$units} cannot be taken back. The rest was already dispatched or corrected.",
             ]);
         }
     }

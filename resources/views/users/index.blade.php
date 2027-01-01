@@ -1,5 +1,5 @@
 <x-layouts.app title="Users">
-    <x-page-header title="Users" icon="products" subtitle="Admin panel. Each user has their own products, stock and scans." />
+    <x-page-header title="Users" icon="users" subtitle="Admin panel. Each user has their own products, stock and scans." />
 
     <x-recovery-code class="mb-5" />
 
@@ -19,7 +19,7 @@
         </form>
     </x-card>
 
-    <x-card title="All users" icon="products" :padded="false">
+    <x-card title="All users" icon="users" :padded="false">
         <ul class="divide-y divide-slate-100">
             @foreach ($users as $user)
                 @php($bag = $errors->getBag('user'.$user->id))

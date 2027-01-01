@@ -34,11 +34,15 @@ class StockAdditionController extends Controller
 
     public function edit(StockAddition $stockAddition): View
     {
+        abort_if($stockAddition->isRemoval(), 404);
+
         return view('stock.edit', ['addition' => $stockAddition->load('product')]);
     }
 
     public function update(UpdateStockRequest $request, StockAddition $stockAddition, InventoryService $inventory): RedirectResponse
     {
+        abort_if($stockAddition->isRemoval(), 404);
+
         $inventory->updateAddition($stockAddition, $request->integer('quantity'), $request->validated('note'));
 
         $product = $stockAddition->product()->firstOrFail();

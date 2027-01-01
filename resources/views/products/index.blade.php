@@ -6,6 +6,8 @@
         </x-slot:actions>
     </x-page-header>
 
+    <x-section-tabs section="products" />
+
     <x-card :padded="false">
         <form method="GET" action="{{ route('products.index') }}" class="flex gap-2 p-4">
             <label for="q" class="sr-only">Search products</label>
@@ -25,25 +27,20 @@
         @else
             <ul class="divide-y divide-slate-100 border-t border-slate-100">
                 @foreach ($products as $product)
-                    @php($low = $product->isLowOnStock())
-                    <li class="flex items-center gap-3 px-5 py-4 transition hover:bg-slate-50/70">
-                        <span class="flex size-11 shrink-0 items-center justify-center rounded-2xl bg-linear-to-br from-indigo-500 to-fuchsia-500 font-bold text-white shadow-md shadow-indigo-500/20">{{ mb_strtoupper(mb_substr($product->name, 0, 1)) }}</span>
-                        <div class="min-w-0 grow">
-                            <a href="{{ route('products.show', $product) }}" class="block truncate font-semibold text-indigo-700 hover:underline">{{ $product->name }}</a>
-                            <p class="mt-0.5 flex flex-wrap gap-x-2 text-xs text-slate-500">
-                                @if ($product->sku)<span>{{ $product->sku }}</span>@endif
-                                <span>{{ number_format($product->weight_grams) }} g</span>
-                                @if ($product->sale_price !== null)<span class="hidden sm:inline">Rs {{ number_format($product->sale_price, 2) }}</span>@endif
-                            </p>
-                        </div>
-                        <span @class([
-                            'shrink-0 rounded-xl px-3 py-1.5 text-sm font-extrabold tabular-nums',
-                            'bg-rose-100 text-rose-700' => $low,
-                            'bg-emerald-100 text-emerald-700' => ! $low,
-                        ])>{{ $product->stock }}</span>
-                        <a href="{{ route('products.edit', $product) }}" class="inline-flex shrink-0 items-center gap-1 rounded-xl bg-indigo-50 px-3 py-1.5 text-sm font-semibold text-indigo-700 hover:bg-indigo-100">
-                            <x-icon name="edit" class="size-4" /> Edit
+                    <li class="flex items-center gap-1 pr-2 transition hover:bg-slate-50/70 sm:pr-4">
+                        <a href="{{ route('products.show', $product) }}" class="flex min-w-0 grow items-center gap-3 py-3.5 pl-4 sm:pl-5">
+                            <span class="flex size-11 shrink-0 items-center justify-center rounded-2xl bg-linear-to-br from-indigo-500 to-fuchsia-500 font-bold text-white shadow-md shadow-indigo-500/20">{{ mb_strtoupper(mb_substr($product->name, 0, 1)) }}</span>
+                            <span class="min-w-0 grow">
+                                <span class="line-clamp-2 font-semibold break-words text-slate-900">{{ $product->name }}</span>
+                                <span class="mt-0.5 flex flex-wrap gap-x-2 text-xs text-slate-500">
+                                    @if ($product->sku)<span>{{ $product->sku }}</span>@endif
+                                    <span>{{ number_format($product->weight_grams) }} g</span>
+                                    @if ($product->sale_price !== null)<span>Rs {{ number_format($product->sale_price) }}</span>@endif
+                                </span>
+                            </span>
+                            <x-stock-level :product="$product" />
                         </a>
+                        <a href="{{ route('products.edit', $product) }}" aria-label="Edit {{ $product->name }}" title="Edit" class="flex size-11 shrink-0 items-center justify-center rounded-xl text-indigo-700 hover:bg-indigo-100"><x-icon name="edit" /></a>
                     </li>
                 @endforeach
             </ul>

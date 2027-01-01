@@ -1,5 +1,5 @@
 <x-layouts.app title="Compare Returns">
-    <x-page-header title="Compare Returns" icon="search" subtitle="Find parcels in the courier sheet that never came back." />
+    <x-page-header title="Compare Returns" icon="compare" subtitle="Find parcels in the courier sheet that never came back." />
 
     <x-card>
         <form method="POST" action="{{ route('compare.store') }}" enctype="multipart/form-data" class="space-y-5">

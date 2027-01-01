@@ -3,7 +3,7 @@
     "short_name": "Stock",
     "description": "Stock, dispatch and return management for Daraz, DigiDukaan and Markaz parcels.",
     "id": "/",
-    "start_url": "/return",
+    "start_url": "/dashboard",
     "scope": "/",
     "display": "standalone",
     "orientation": "portrait",

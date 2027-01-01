@@ -143,14 +143,14 @@ class DashboardControllerTest extends TestCase
             ['Sold Out', 'Almost Gone', 'At The Limit'],
             $response->viewData('lowStock')->pluck('name')->all(),
         );
-        $response->assertSee('Out of stock')->assertSee('2 left');
+        $response->assertSee('Out of stock')->assertSee('Low stock only (3)');
     }
 
     public function test_no_low_stock_section_when_everything_is_well_stocked(): void
     {
         Product::factory()->withStock(50)->create();
 
-        $this->get(route('dashboard'))->assertOk()->assertDontSee('Low stock alert');
+        $this->get(route('dashboard'))->assertOk()->assertDontSee('Low stock only');
     }
 
     public function test_recent_scans_are_newest_first_and_capped_at_fifteen(): void
@@ -172,5 +172,22 @@ class DashboardControllerTest extends TestCase
             ->assertOk()
             ->assertSee('No products yet')
             ->assertSee('No scans in this date range');
+    }
+
+    public function test_the_menu_has_five_entries_and_every_other_screen_is_a_tab_inside_them(): void
+    {
+        $main = ['dashboard', 'products.index', 'returns.create', 'dispatch.create', 'compare.create'];
+
+        $menu = str($this->get(route('dashboard'))->assertOk()->getContent())->between('aria-label="Tabs"', '</nav>');
+
+        $this->assertSame(5, $menu->substrCount('<a href='));
+
+        foreach ($main as $route) {
+            $this->assertTrue($menu->contains('href="'.route($route).'"'), $route);
+        }
+
+        $this->get(route('products.index'))->assertSee('href="'.route('stock.create').'"', false);
+        $this->get(route('returns.create'))->assertSee('href="'.route('returns.index').'"', false)->assertSee('href="'.route('damages.index').'"', false);
+        $this->get(route('dispatch.create'))->assertSee('href="'.route('scans.index').'"', false);
     }
 }

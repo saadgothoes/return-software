@@ -5,30 +5,18 @@
         </x-slot:actions>
     </x-page-header>
 
-    <x-card class="mb-5">
-        <form method="GET" action="{{ route('scans.index') }}" class="flex gap-2">
-            <label for="qr-search" class="sr-only">Search by QR ID</label>
-            <div class="relative grow">
-                <x-icon name="search" class="pointer-events-none absolute top-1/2 left-4 size-5 -translate-y-1/2 text-slate-400" />
-                <input id="qr-search" type="search" name="qr" placeholder="Search by QR ID" autocomplete="off" required
-                       class="block w-full min-w-0 rounded-2xl border border-slate-200 bg-slate-50/70 py-3 pr-4 pl-12 text-slate-900 transition placeholder:text-slate-400 focus:border-indigo-500 focus:bg-white focus:ring-4 focus:ring-indigo-500/15 focus:outline-none">
-            </div>
-            <x-button class="px-5"><span class="hidden sm:inline">Search</span><x-icon name="arrow-right" class="size-5 sm:hidden" /></x-button>
-        </form>
-    </x-card>
-
     <div class="mb-5 grid grid-cols-2 gap-3 sm:grid-cols-4">
         @foreach ([
             ['returns.create', 'Return Scan', 'Scan returned parcel', 'return', 'from-emerald-500 to-teal-600 shadow-emerald-500/30'],
             ['dispatch.create', 'Dispatch', 'Send parcels out', 'dispatch', 'from-sky-500 to-blue-600 shadow-blue-500/30'],
             ['stock.create', 'Add Stock', 'New units arrived', 'stock', 'from-amber-400 to-orange-500 shadow-orange-500/30'],
-            ['damages.index', 'Damage List', 'Damaged returns', 'damage', 'from-rose-500 to-pink-600 shadow-rose-500/30'],
+            ['products.create', 'New Product', 'Add to your list', 'products', 'from-fuchsia-500 to-pink-600 shadow-pink-500/30'],
         ] as [$route, $label, $hint, $icon, $gradient])
-            <a href="{{ route($route) }}" class="group relative overflow-hidden rounded-3xl bg-linear-to-br p-3 text-white sm:p-4 shadow-lg transition hover:-translate-y-0.5 active:scale-[0.98] {{ $gradient }}">
+            <a href="{{ route($route) }}" class="group relative overflow-hidden max-sm:flex max-sm:items-center max-sm:gap-2.5 rounded-3xl bg-linear-to-br p-3 text-white shadow-lg sm:p-4 transition hover:-translate-y-0.5 active:scale-[0.98] {{ $gradient }}">
                 <span class="pointer-events-none absolute -top-6 -right-6 size-20 rounded-full bg-white/15 transition group-hover:scale-125"></span>
-                <span class="relative flex size-10 items-center justify-center rounded-2xl bg-white/20"><x-icon :name="$icon" class="size-5" /></span>
-                <p class="relative mt-2 font-bold sm:mt-3">{{ $label }}</p>
-                <p class="relative text-xs text-white/80">{{ $hint }}</p>
+                <span class="relative flex size-10 shrink-0 items-center justify-center rounded-2xl bg-white/20"><x-icon :name="$icon" class="size-5" /></span>
+                <p class="relative leading-tight font-bold sm:mt-3">{{ $label }}</p>
+                <p class="relative hidden text-xs text-white/90 sm:block">{{ $hint }}</p>
             </a>
         @endforeach
     </div>
@@ -39,44 +27,70 @@
         <x-stat label="Low stock" :value="$lowStock->count()" icon="bell" :tone="$lowStock->isNotEmpty() ? 'amber' : 'green'" />
     </div>
 
-    <div class="mb-5 grid gap-5 md:grid-cols-2">
-        @foreach ([['Today', $today, 'calendar'], ['This month', $month, 'trending']] as [$label, $counts, $icon])
-            <x-card :title="$label" :icon="$icon">
-                <div class="grid grid-cols-3 gap-2.5">
-                    <x-stat label="Dispatch" :value="$counts['dispatches']" tone="blue" />
-                    <x-stat label="Return" :value="$counts['returns']" tone="green" />
-                    <x-stat label="Damaged" :value="$counts['damaged']" tone="red" />
-                </div>
-            </x-card>
-        @endforeach
-    </div>
+    <x-card title="Products and stock" icon="layers" tone="green" class="mb-5" :padded="false" data-product-list>
+        <x-slot:action>
+            <a href="{{ route('products.index') }}" class="inline-flex items-center gap-1 font-semibold text-indigo-700">Manage <x-icon name="arrow-right" class="size-4" /></a>
+        </x-slot:action>
 
-    <x-card title="Date filter" icon="filter" class="mb-5">
-        <form method="GET" action="{{ route('dashboard') }}" class="grid grid-cols-2 gap-3 sm:grid-cols-[1fr_1fr_auto] sm:items-end">
-            <x-field label="From" name="from">
-                <x-input name="from" type="date" :value="$from->toDateString()" />
-            </x-field>
-            <x-field label="To" name="to">
-                <x-input name="to" type="date" :value="$to->toDateString()" />
-            </x-field>
-            <x-button class="col-span-2 sm:col-span-1">Apply</x-button>
-        </form>
-        <div class="mt-4 flex flex-wrap gap-2">
-            @foreach ($presets as $preset)
-                @php
-                    $isActive = $preset['from'] === $from->toDateString() && $preset['to'] === $to->toDateString();
-                @endphp
-                <a href="{{ route('dashboard', ['from' => $preset['from'], 'to' => $preset['to']]) }}"
-                   @class([
-                       'rounded-full px-3.5 py-1.5 text-sm font-semibold transition',
-                       'bg-linear-to-r from-indigo-600 to-violet-600 text-white shadow-md shadow-indigo-500/30' => $isActive,
-                       'bg-slate-100 text-slate-600 hover:bg-slate-200' => ! $isActive,
-                   ])>{{ $preset['label'] }}</a>
-            @endforeach
-        </div>
+        @if ($products->isEmpty())
+            <div class="flex flex-col items-center gap-3 px-5 py-10 text-center">
+                <span class="flex size-12 items-center justify-center rounded-2xl bg-slate-100 text-slate-400"><x-icon name="products" class="size-6" /></span>
+                <p class="text-sm text-slate-500">No products yet.</p>
+                <x-button :href="route('products.create')" class="text-sm"><x-icon name="plus" class="size-4" /> Add your first product</x-button>
+            </div>
+        @else
+            <div class="flex flex-col gap-2 px-4 pb-4 sm:flex-row sm:px-5">
+                <div class="relative grow">
+                    <x-icon name="search" class="pointer-events-none absolute top-1/2 left-4 size-5 -translate-y-1/2 text-slate-400" />
+                    <input type="search" data-product-search aria-label="Search products" placeholder="Search products" autocomplete="off"
+                           class="block w-full min-w-0 rounded-2xl border border-slate-200 bg-slate-50/70 py-3 pr-4 pl-12 transition placeholder:text-slate-500 focus:border-indigo-500 focus:bg-white focus:ring-4 focus:ring-indigo-500/15 focus:outline-none">
+                </div>
+                @if ($lowStock->isNotEmpty())
+                    <button type="button" data-product-low aria-pressed="false" class="inline-flex min-h-11 cursor-pointer items-center justify-center gap-2 rounded-2xl bg-amber-100 px-4 text-sm font-bold text-amber-800 transition hover:bg-amber-200 aria-pressed:bg-linear-to-r aria-pressed:from-amber-600 aria-pressed:to-orange-600 aria-pressed:text-white"><x-icon name="bell" class="size-4" /> Low stock only ({{ $lowStock->count() }})</button>
+                @endif
+            </div>
+
+            <ul class="grid border-t border-slate-100 md:grid-cols-2">
+                @foreach ($products as $product)
+                    <li data-product="{{ mb_strtolower($product->name.' '.$product->sku) }}" @if ($product->isLowOnStock()) data-low @endif class="flex items-center gap-1 border-b border-slate-100 pr-2 transition hover:bg-slate-50/70 md:odd:border-r">
+                        <a href="{{ route('products.show', $product) }}" class="flex min-w-0 grow items-center gap-3 py-3 pl-4 sm:pl-5">
+                            <span class="flex size-10 shrink-0 items-center justify-center rounded-xl bg-linear-to-br from-indigo-500 to-fuchsia-500 text-sm font-bold text-white">{{ mb_strtoupper(mb_substr($product->name, 0, 1)) }}</span>
+                            <span class="line-clamp-2 min-w-0 grow font-semibold break-words text-slate-900">{{ $product->name }}</span>
+                            <x-stock-level :product="$product" />
+                        </a>
+                        <a href="{{ route('stock.create', ['product' => $product->id]) }}" aria-label="Add stock to {{ $product->name }}" title="Add stock" class="flex size-11 shrink-0 items-center justify-center rounded-xl text-indigo-700 hover:bg-indigo-100"><x-icon name="plus" /></a>
+                    </li>
+                @endforeach
+            </ul>
+            <p data-product-none hidden class="px-5 py-8 text-center text-sm text-slate-500">No product matches.</p>
+            <button type="button" data-product-more hidden class="w-full cursor-pointer py-4 text-sm font-bold text-indigo-700 hover:bg-indigo-50">Show all {{ $productCount }} products</button>
+        @endif
     </x-card>
 
-    <x-card :title="'Platform wise · '.$rangeLabel" icon="pie" tone="violet" class="mb-5">
+    <x-card title="Today and this month" icon="trending" class="mb-5">
+        <table class="w-full tabular-nums">
+            <thead class="text-xs text-slate-500">
+                <tr>
+                    <td></td>
+                    <th scope="col" class="pb-2 text-right font-semibold">Dispatch</th>
+                    <th scope="col" class="pb-2 text-right font-semibold">Return</th>
+                    <th scope="col" class="pb-2 text-right font-semibold">Damaged</th>
+                </tr>
+            </thead>
+            <tbody class="divide-y divide-slate-100 border-t border-slate-100">
+                @foreach (['Today' => $today, 'This month' => $month] as $label => $counts)
+                    <tr>
+                        <th scope="row" class="py-3 text-left text-sm font-semibold text-slate-700">{{ $label }}</th>
+                        <td class="text-right text-xl font-extrabold text-sky-700">{{ number_format($counts['dispatches']) }}</td>
+                        <td class="text-right text-xl font-extrabold text-emerald-700">{{ number_format($counts['returns']) }}</td>
+                        <td class="text-right text-xl font-extrabold text-rose-700">{{ number_format($counts['damaged']) }}</td>
+                    </tr>
+                @endforeach
+            </tbody>
+        </table>
+    </x-card>
+
+    <x-card :title="'By courier · '.$rangeLabel" icon="pie" tone="violet" class="mb-5">
         @php
             $platformStyles = [
                 'daraz' => ['bg-orange-50 ring-orange-200', 'bg-orange-500', 'text-orange-700'],
@@ -84,7 +98,31 @@
                 'markaz' => ['bg-violet-50 ring-violet-200', 'bg-violet-500', 'text-violet-700'],
             ];
             $maxDispatches = max(1, $range['dispatches']);
+            /* On the 1st, "Today" and "This month" are the same dates: only one is marked. */
+            $activePreset = collect($presets)->search(fn (array $preset): bool => $preset['from'] === $from->toDateString() && $preset['to'] === $to->toDateString());
         @endphp
+        <div class="mb-3 flex flex-wrap gap-2">
+            @foreach ($presets as $index => $preset)
+                <a href="{{ route('dashboard', ['from' => $preset['from'], 'to' => $preset['to']]) }}" @if ($index === $activePreset) aria-current="true" @endif
+                   @class([
+                       'rounded-full px-3.5 py-2 text-sm font-semibold transition',
+                       'bg-linear-to-r from-indigo-600 to-violet-600 text-white shadow-md shadow-indigo-500/30' => $index === $activePreset,
+                       'bg-slate-100 text-slate-600 hover:bg-slate-200' => $index !== $activePreset,
+                   ])>{{ $preset['label'] }}</a>
+            @endforeach
+        </div>
+        <details class="mb-4" @if ($errors->hasAny(['from', 'to']) || $activePreset === false) open @endif>
+            <summary class="cursor-pointer py-1 text-sm font-semibold text-indigo-700">Choose other dates</summary>
+            <form method="GET" action="{{ route('dashboard') }}" class="mt-2 grid grid-cols-2 gap-3 sm:grid-cols-[1fr_1fr_auto] sm:items-end">
+                <x-field label="From" name="from">
+                    <x-input name="from" type="date" :value="$from->toDateString()" />
+                </x-field>
+                <x-field label="To" name="to">
+                    <x-input name="to" type="date" :value="$to->toDateString()" />
+                </x-field>
+                <x-button class="col-span-2 sm:col-span-1">Apply</x-button>
+            </form>
+        </details>
         <div class="grid gap-3 md:grid-cols-3">
             @foreach ($platforms as $row)
                 @php
@@ -117,69 +155,19 @@
         <p class="mt-2 text-xs text-slate-500">Return includes damaged returns.</p>
     </x-card>
 
-    @if ($lowStock->isNotEmpty())
-        <x-card title="Low stock alert" icon="bell" tone="amber" class="mb-5 ring-amber-200" :padded="false">
-            <ul class="divide-y divide-slate-100">
-                @foreach ($lowStock as $product)
-                    <li class="flex items-center justify-between gap-3 px-5 py-3.5">
-                        <div class="min-w-0">
-                            <a href="{{ route('products.show', $product) }}" class="block truncate font-semibold text-indigo-700 hover:underline">{{ $product->name }}</a>
-                            <p class="text-xs text-slate-500">Alert level: {{ $product->low_stock_level }}</p>
-                        </div>
-                        <div class="flex shrink-0 items-center gap-2">
-                            @if ($product->stock === 0)
-                                <x-badge tone="red">Out of stock</x-badge>
-                            @else
-                                <x-badge tone="amber">{{ $product->stock }} left</x-badge>
-                            @endif
-                            <a href="{{ route('stock.create', ['product' => $product->id]) }}" class="inline-flex items-center gap-1 rounded-xl bg-amber-100 px-3 py-1.5 text-xs font-bold text-amber-800 hover:bg-amber-200">
-                                <x-icon name="plus" class="size-3.5" /> Add stock
-                            </a>
-                        </div>
-                    </li>
-                @endforeach
-            </ul>
-        </x-card>
-    @endif
-
     <x-card :title="'Recent scans · '.$rangeLabel" icon="history" tone="blue" class="mb-5" :padded="false">
         <x-slot:action>
             <a href="{{ route('scans.index', ['from' => $from->toDateString(), 'to' => $to->toDateString()]) }}" class="inline-flex items-center gap-1 font-semibold text-indigo-600">View all <x-icon name="arrow-right" class="size-4" /></a>
         </x-slot:action>
-        <x-scan-list :scans="$recentScans" empty="No scans in this date range." />
-    </x-card>
-
-    <x-card title="Current stock" icon="layers" tone="green" :padded="false">
-        @if ($products->isEmpty())
-            <div class="flex flex-col items-center gap-3 px-5 py-10 text-center">
-                <span class="flex size-12 items-center justify-center rounded-2xl bg-slate-100 text-slate-400"><x-icon name="products" class="size-6" /></span>
-                <p class="text-sm text-slate-500">No products yet.</p>
-                <x-button :href="route('products.create')" class="px-4 py-2.5 text-sm"><x-icon name="plus" class="size-4" /> Add your first product</x-button>
+        <form method="GET" action="{{ route('scans.index') }}" class="flex gap-2 px-4 pb-3 sm:px-5">
+            <label for="qr-search" class="sr-only">Search by QR ID</label>
+            <div class="relative grow">
+                <x-icon name="search" class="pointer-events-none absolute top-1/2 left-4 size-5 -translate-y-1/2 text-slate-400" />
+                <input id="qr-search" type="search" name="qr" placeholder="Find a parcel by QR ID" autocomplete="off" required
+                       class="block w-full min-w-0 rounded-2xl border border-slate-200 bg-slate-50/70 py-3 pr-4 pl-12 text-slate-900 transition placeholder:text-slate-500 focus:border-indigo-500 focus:bg-white focus:ring-4 focus:ring-indigo-500/15 focus:outline-none">
             </div>
-        @else
-            @php
-                $maxStock = max(1, $products->max('stock'));
-            @endphp
-            <ul class="divide-y divide-slate-100">
-                @foreach ($products as $product)
-                    @php
-                        $low = $product->isLowOnStock();
-                    @endphp
-                    <li class="px-5 py-3.5">
-                        <div class="flex items-center gap-3">
-                            <span class="flex size-10 shrink-0 items-center justify-center rounded-xl bg-linear-to-br from-indigo-500 to-fuchsia-500 text-sm font-bold text-white">{{ mb_strtoupper(mb_substr($product->name, 0, 1)) }}</span>
-                            <div class="min-w-0 grow">
-                                <a href="{{ route('products.show', $product) }}" class="block truncate font-semibold text-indigo-700 hover:underline">{{ $product->name }}</a>
-                                <p class="text-xs text-slate-500">{{ number_format($product->weight_grams) }} g</p>
-                            </div>
-                            <p @class(['text-xl font-extrabold tabular-nums', 'text-rose-600' => $low, 'text-slate-900' => ! $low])>{{ $product->stock }}</p>
-                        </div>
-                        <div class="mt-2 ml-13 h-1.5 overflow-hidden rounded-full bg-slate-100">
-                            <div @class(['h-full rounded-full', 'bg-linear-to-r from-rose-400 to-red-500' => $low, 'bg-linear-to-r from-emerald-400 to-teal-500' => ! $low]) style="width: {{ max(2, $product->stock / $maxStock * 100) }}%"></div>
-                        </div>
-                    </li>
-                @endforeach
-            </ul>
-        @endif
+            <x-button variant="secondary" class="px-4">Find</x-button>
+        </form>
+        <x-scan-list :scans="$recentScans->take(5)" empty="No scans in this date range." />
     </x-card>
 </x-layouts.app>

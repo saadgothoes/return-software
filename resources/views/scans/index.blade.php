@@ -5,6 +5,8 @@
         </x-slot:actions>
     </x-page-header>
 
+    <x-section-tabs section="dispatch" />
+
     <x-card title="Filter" icon="filter" class="mb-5">
         <form method="GET" action="{{ route('scans.index') }}" class="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-[2fr_1fr_1fr_1fr_1fr_auto] lg:items-end">
             <x-field label="QR ID" name="qr" class="col-span-2 sm:col-span-3 lg:col-span-1">

@@ -1,5 +1,5 @@
 <x-layouts.app title="Compare Result">
-    <x-page-header title="Compare Result" icon="search" :subtitle="$platform->label().' · '.$result['file']">
+    <x-page-header title="Compare Result" icon="compare" :subtitle="$platform->label().' · '.$result['file']">
         <x-slot:actions>
             <x-export-button :href="route('compare.export', $key)" label="Export missing" />
         </x-slot:actions>

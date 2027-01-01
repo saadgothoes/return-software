@@ -5,6 +5,8 @@
         </x-slot:actions>
     </x-page-header>
 
+    <x-section-tabs section="returns" />
+
     <x-card title="Filter" icon="filter" class="mb-5">
         <form method="GET" action="{{ route('damages.index') }}" class="grid grid-cols-2 gap-3 sm:grid-cols-[1fr_1fr_1fr_auto] sm:items-end">
             <x-field label="From" name="from">

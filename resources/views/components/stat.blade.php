@@ -18,6 +18,6 @@
     @if ($icon)
         <x-icon :name="$icon" class="relative hidden size-5 text-white/90 sm:block" />
     @endif
-    <p class="relative truncate text-[11px] sm:mt-1.5 sm:text-xs font-semibold text-white/85">{{ $label }}</p>
+    <p class="relative truncate text-[11px] max-sm:tracking-tight sm:mt-1.5 sm:text-xs font-semibold text-white/85">{{ $label }}</p>
     <p class="relative text-2xl font-extrabold tabular-nums md:text-3xl">{{ $value }}</p>
 </div>

@@ -66,3 +66,28 @@ document.querySelectorAll('[data-fill]').forEach((button) => {
 
     input.addEventListener('input', () => markPicked(input));
 });
+
+/**
+ * Stock correction: − / + buttons, and a line saying what saving will change.
+ */
+document.querySelectorAll('[data-step]').forEach((button) => {
+    const input = document.getElementById(button.dataset.step);
+
+    button.addEventListener('click', () => {
+        input.value = Math.max(0, (Number.parseInt(input.value, 10) || 0) + Number(button.dataset.by));
+        input.dispatchEvent(new Event('input', { bubbles: true }));
+    });
+});
+
+document.querySelectorAll('[data-difference]').forEach((line) => {
+    const input = document.getElementById(line.dataset.difference);
+
+    const describe = () => {
+        const change = input.value === '' ? 0 : Number(input.value) - Number(line.dataset.from);
+
+        line.textContent = change === 0 ? '' : `${Math.abs(change).toLocaleString()} will be ${change < 0 ? 'removed from' : 'added to'} stock`;
+    };
+
+    input.addEventListener('input', describe);
+    describe();
+});

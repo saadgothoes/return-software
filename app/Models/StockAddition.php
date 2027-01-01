@@ -39,6 +39,14 @@ class StockAddition extends Model
     }
 
     /**
+     * Whether units were taken out by a stock correction rather than added.
+     */
+    public function isRemoval(): bool
+    {
+        return $this->quantity < 0;
+    }
+
+    /**
      * @return BelongsTo<Product, $this>
      */
     public function product(): BelongsTo

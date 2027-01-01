@@ -53,6 +53,36 @@
     }
 }
 
+/* Shown by navigation.js while the next page loads. */
+html[data-loading]::before {
+    content: '';
+    position: fixed;
+    inset: env(safe-area-inset-top) 0 auto;
+    z-index: 60;
+    height: 3px;
+    background: linear-gradient(90deg, #fde047, #fff);
+    transform-origin: left;
+    animation: page-load 8s cubic-bezier(0.1, 0.7, 0.2, 1) both;
+}
+
+@keyframes page-load {
+    from {
+        transform: scaleX(0);
+    }
+    to {
+        transform: scaleX(0.95);
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    *,
+    ::before,
+    ::after {
+        animation-duration: 0.01ms !important;
+        transition-duration: 0.01ms !important;
+    }
+}
+
 /* Soft fade between pages, where the browser supports it. */
 @view-transition {
     navigation: auto;

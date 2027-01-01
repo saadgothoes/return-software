@@ -5,7 +5,9 @@
         </x-slot:actions>
     </x-page-header>
 
-    <div class="mb-4 grid grid-cols-4 gap-2 sm:gap-2.5">
+    <x-section-tabs section="dispatch" />
+
+    <div class="mb-4 grid grid-cols-4 gap-1.5 sm:gap-2.5">
         <x-stat label="Today" :value="$todayByPlatform->sum('dispatches')" icon="check" tone="blue" />
         <x-stat label="Daraz" :value="$todayByPlatform[0]['dispatches']" tone="amber" />
         <x-stat label="DigiDukaan" :value="$todayByPlatform[1]['dispatches']" tone="green" />
@@ -41,28 +43,7 @@
                     <x-input name="quantity" type="number" inputmode="numeric" min="1" :value="old('quantity')" placeholder="Or type the number" required />
                 </x-field>
 
-                @php
-                    $platformChecked = [
-                        'daraz' => 'peer-checked:bg-linear-to-br peer-checked:from-orange-400 peer-checked:to-orange-600 peer-checked:text-white peer-checked:shadow-orange-500/30 peer-checked:ring-orange-500',
-                        'digidukaan' => 'peer-checked:bg-linear-to-br peer-checked:from-emerald-400 peer-checked:to-emerald-600 peer-checked:text-white peer-checked:shadow-emerald-500/30 peer-checked:ring-emerald-500',
-                        'markaz' => 'peer-checked:bg-linear-to-br peer-checked:from-violet-500 peer-checked:to-purple-600 peer-checked:text-white peer-checked:shadow-violet-500/30 peer-checked:ring-violet-500',
-                    ];
-                @endphp
-                <fieldset>
-                    <legend class="mb-1.5 block text-sm font-semibold text-slate-700">Courier</legend>
-                    <div class="grid grid-cols-3 gap-2.5">
-                        @foreach ($platforms as $platform)
-                            <label class="cursor-pointer">
-                                <input type="radio" name="platform" value="{{ $platform->value }}" class="peer sr-only" required
-                                       @checked(old('platform', $defaults['platform'] ?? null) === $platform->value)>
-                                <span class="block rounded-2xl bg-slate-50 px-2 py-4 text-center text-sm font-bold text-slate-700 ring-1 ring-slate-200 transition peer-checked:shadow-lg peer-focus-visible:ring-4 {{ $platformChecked[$platform->value] }}">{{ $platform->label() }}</span>
-                            </label>
-                        @endforeach
-                    </div>
-                    @error('platform')
-                        <p class="mt-1.5 text-sm font-medium text-rose-600">{{ $message }}</p>
-                    @enderror
-                </fieldset>
+                <x-courier-picker :platforms="$platforms" :selected="old('platform', $defaults['platform'] ?? null)" />
 
                 <x-button class="w-full py-4 text-lg"><x-icon name="check" class="size-6" /> Save dispatch</x-button>
             </form>
