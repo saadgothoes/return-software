@@ -82,6 +82,7 @@ class ProductController extends Controller
             'product' => $product,
             'couriers' => $couriers,
             'added' => (int) $product->stockAdditions()->sum('quantity'),
+            'additions' => $product->stockAdditions()->with('product')->latest()->latest('id')->limit(50)->get(),
             'recentScans' => $product->scans()->with('product')->latest('scanned_at')->latest('id')->limit(20)->get(),
         ]);
     }

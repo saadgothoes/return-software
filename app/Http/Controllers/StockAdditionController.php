@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Http\Requests\AddStockRequest;
+use App\Http\Requests\UpdateStockRequest;
 use App\Models\Product;
 use App\Models\StockAddition;
 use App\Services\InventoryService;
@@ -29,5 +30,32 @@ class StockAdditionController extends Controller
         return redirect()
             ->route('stock.create')
             ->with('success', "Added {$quantity} to {$product->name}. Stock is now {$product->stock}.");
+    }
+
+    public function edit(StockAddition $stockAddition): View
+    {
+        return view('stock.edit', ['addition' => $stockAddition->load('product')]);
+    }
+
+    public function update(UpdateStockRequest $request, StockAddition $stockAddition, InventoryService $inventory): RedirectResponse
+    {
+        $inventory->updateAddition($stockAddition, $request->integer('quantity'), $request->validated('note'));
+
+        $product = $stockAddition->product()->firstOrFail();
+
+        return redirect()
+            ->route('products.show', $product)
+            ->with('success', "Stock entry corrected. {$product->name} stock is now {$product->stock}.");
+    }
+
+    public function destroy(StockAddition $stockAddition, InventoryService $inventory): RedirectResponse
+    {
+        $inventory->removeAddition($stockAddition);
+
+        $product = $stockAddition->product()->firstOrFail();
+
+        return redirect()
+            ->route('products.show', $product)
+            ->with('success', "Stock entry deleted. {$product->name} stock is now {$product->stock}.");
     }
 }

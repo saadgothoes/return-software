@@ -44,6 +44,9 @@ Route::middleware('auth')->group(function () {
 
     Route::get('/stock/create', [StockAdditionController::class, 'create'])->name('stock.create');
     Route::post('/stock', [StockAdditionController::class, 'store'])->name('stock.store');
+    Route::get('/stock/{stockAddition}/edit', [StockAdditionController::class, 'edit'])->name('stock.edit');
+    Route::put('/stock/{stockAddition}', [StockAdditionController::class, 'update'])->name('stock.update');
+    Route::delete('/stock/{stockAddition}', [StockAdditionController::class, 'destroy'])->name('stock.destroy');
 
     Route::get('/dispatch', [DispatchController::class, 'create'])->name('dispatch.create');
     Route::post('/dispatch', [DispatchController::class, 'store'])->name('dispatch.store');

@@ -41,6 +41,45 @@ class InventoryService
     }
 
     /**
+     * Correct a wrongly entered addition; the stock moves by the difference.
+     *
+     * @throws ValidationException when the units to take back are no longer in stock
+     */
+    public function updateAddition(StockAddition $addition, int $quantity, ?string $note = null): StockAddition
+    {
+        return DB::transaction(function () use ($addition, $quantity, $note): StockAddition {
+            $current = StockAddition::query()->lockForUpdate()->findOrFail($addition->getKey());
+            $difference = $quantity - $current->quantity;
+
+            if ($difference > 0) {
+                Product::query()->whereKey($current->product_id)->increment('stock', $difference);
+            } elseif ($difference < 0) {
+                $this->takeBack($current->product_id, -$difference);
+            }
+
+            $current->update(['quantity' => $quantity, 'note' => $note]);
+
+            return $current;
+        });
+    }
+
+    /**
+     * Remove an addition that should never have been made, along with its units.
+     *
+     * @throws ValidationException when those units are no longer in stock
+     */
+    public function removeAddition(StockAddition $addition): void
+    {
+        DB::transaction(function () use ($addition): void {
+            $current = StockAddition::query()->lockForUpdate()->findOrFail($addition->getKey());
+
+            $this->takeBack($current->product_id, $current->quantity);
+
+            $current->delete();
+        });
+    }
+
+    /**
      * Send parcels out: takes them from stock and logs one dispatch entry.
      *
      * @throws ValidationException when the product does not have that many in stock
@@ -102,6 +141,25 @@ class InventoryService
             });
         } catch (UniqueConstraintViolationException) {
             throw ValidationException::withMessages(['qr_id' => 'This parcel was already returned.']);
+        }
+    }
+
+    /**
+     * Lower the stock for a correction, never below zero.
+     */
+    private function takeBack(int $productId, int $units): void
+    {
+        $decremented = Product::query()
+            ->whereKey($productId)
+            ->where('stock', '>=', $units)
+            ->decrement('stock', $units);
+
+        if ($decremented === 0) {
+            $stock = (int) Product::query()->whereKey($productId)->value('stock');
+
+            throw ValidationException::withMessages([
+                'quantity' => "Only {$stock} are left in stock, so {$units} cannot be taken back. The rest was already dispatched.",
+            ]);
         }
     }
 

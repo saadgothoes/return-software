@@ -34,22 +34,7 @@
         </x-card>
 
         <x-card title="Recent stock additions" icon="history" tone="green" :padded="false">
-            @if ($recent->isEmpty())
-                <p class="px-5 py-8 text-center text-sm text-slate-500">Nothing added yet.</p>
-            @else
-                <ul class="divide-y divide-slate-100">
-                    @foreach ($recent as $addition)
-                        <li class="flex items-center gap-3 px-5 py-3.5">
-                            <span class="flex size-10 shrink-0 items-center justify-center rounded-xl bg-linear-to-br from-amber-400 to-orange-500 text-white"><x-icon name="stock" class="size-5" /></span>
-                            <div class="min-w-0 grow">
-                                <p class="truncate font-semibold">{{ $addition->product->name }}</p>
-                                <p class="text-xs text-slate-500">{{ $addition->created_at->format('d M Y, h:i A') }}@if ($addition->note) · {{ $addition->note }}@endif</p>
-                            </div>
-                            <span class="rounded-xl bg-emerald-100 px-3 py-1 text-sm font-extrabold tabular-nums text-emerald-700">+{{ number_format($addition->quantity) }}</span>
-                        </li>
-                    @endforeach
-                </ul>
-            @endif
+            <x-stock-history :additions="$recent" empty="Nothing added yet." />
         </x-card>
     @endif
 </x-layouts.app>

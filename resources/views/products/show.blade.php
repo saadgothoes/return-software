@@ -47,6 +47,10 @@
         </dl>
     </x-card>
 
+    <x-card title="Stock added (tap Edit to fix a mistake)" icon="stock" tone="green" class="mb-5" :padded="false">
+        <x-stock-history :additions="$additions" empty="No stock added yet." />
+    </x-card>
+
     <x-card title="Latest activity" icon="history" tone="blue" :padded="false">
         <x-scan-list :scans="$recentScans" empty="Nothing dispatched or returned yet." />
     </x-card>
